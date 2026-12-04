@@ -10,40 +10,22 @@ const wss = new WebSocket.Server({ server });
 
 const rooms = new Map();
 
-// HTML・CSS・JavaScriptをルート直下から配信
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
+// ページとゲーム素材
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/index.html', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/game.js', (req, res) => res.sendFile(path.join(__dirname, 'game.js')));
+app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, 'style.css')));
 
-app.get('/index.html', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-app.get('/game.js', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'game.js'));
-});
-
-app.get('/style.css', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'style.css'));
-});
-
-// その他のページURLはトップページへ
-app.get('*', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-// WebSocket送信処理
 function send(ws, data) {
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(data));
   }
 }
 
-// オンラインルーム処理
+// ルーム通信
 wss.on('connection', ws => {
   ws.on('message', raw => {
     let msg;
-
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -51,47 +33,30 @@ wss.on('connection', ws => {
     }
 
     if (msg.type === 'create' || msg.type === 'join') {
-      const code = String(msg.room || '')
-        .toUpperCase()
-        .slice(0, 8);
+      const code = String(msg.room || '').trim().toUpperCase().slice(0, 8);
 
       if (!code) {
-        return send(ws, {
-          type: 'error',
-          message: 'ルームコードが必要です'
-        });
+        return send(ws, { type: 'error', message: 'ルームコードが必要です' });
       }
 
       let room = rooms.get(code);
 
       if (msg.type === 'create') {
         if (room) {
-          return send(ws, {
-            type: 'error',
-            message: 'そのルームコードは使用中です'
-          });
+          return send(ws, { type: 'error', message: 'そのルームコードは使用中です' });
         }
-
         room = { players: [] };
         rooms.set(code, room);
-
       } else if (!room) {
-        return send(ws, {
-          type: 'error',
-          message: 'ルームが見つかりません。作成者からコードを確認してください'
-        });
+        return send(ws, { type: 'error', message: 'ルームが見つかりません' });
       }
 
       if (room.players.length >= 2) {
-        return send(ws, {
-          type: 'error',
-          message: 'ルームは満員です'
-        });
+        return send(ws, { type: 'error', message: 'ルームは満員です' });
       }
 
       ws.roomCode = code;
       ws.playerId = room.players.length + 1;
-
       room.players.push(ws);
 
       send(ws, {
@@ -101,43 +66,42 @@ wss.on('connection', ws => {
       });
 
       room.players
-        .filter(p => p !== ws)
-        .forEach(p => send(p, { type: 'peer-joined' }));
+        .filter(player => player !== ws)
+        .forEach(player => send(player, { type: 'peer-joined' }));
 
-    } else if (msg.type === 'state' && ws.roomCode) {
+      return;
+    }
+
+    if (msg.type === 'state' && ws.roomCode) {
       const room = rooms.get(ws.roomCode);
-
       if (!room) return;
 
       room.players
-        .filter(p => p !== ws)
-        .forEach(p => send(p, {
-          type: 'opponent',
-          data: msg.data
-        }));
+        .filter(player => player !== ws)
+        .forEach(player => {
+          send(player, { type: 'opponent', data: msg.data });
+        });
     }
   });
 
-  // 切断時の処理
   ws.on('close', () => {
-    const code = ws.roomCode;
-    const room = rooms.get(code);
+    if (!ws.roomCode) return;
 
+    const room = rooms.get(ws.roomCode);
     if (!room) return;
 
-    room.players = room.players.filter(p => p !== ws);
+    room.players = room.players.filter(player => player !== ws);
 
-    room.players.forEach(p => {
-      send(p, { type: 'peer-left' });
+    room.players.forEach(player => {
+      send(player, { type: 'peer-left' });
     });
 
-    if (!room.players.length) {
-      rooms.delete(code);
+    if (room.players.length === 0) {
+      rooms.delete(ws.roomCode);
     }
   });
 });
 
-// Renderのポート設定
 const port = process.env.PORT || 3000;
 
 server.listen(port, () => {
