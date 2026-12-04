@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOLLEYBALL ARENA — BETA 0.1</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="lobbyScreen" class="overlay">
+    <div class="lobby-shell">
+      <header class="lobby-header"><div class="brand-mark">V</div><div><div class="eyebrow">VOLLEYBALL COMPETITIVE PROJECT</div><h1>VOLLEYBALL <span>ARENA</span></h1></div><div class="season-tag">BETA 0.1 · PC / MOBILE</div><button id="settingsOpen" class="settings-open">⚙ 設定</button></header>
+      <div class="lobby-grid">
+        <section class="lobby-main">
+          <div class="hero-card"><div class="hero-copy"><div class="eyebrow">WELCOME TO THE COURT</div><h2>READ THE BALL.<br><span>OWN THE RALLY.</span></h2><p>操作感を磨く練習から、ルーム対戦まで。</p></div><div class="court-art"><div class="court-floor"></div><div class="court-net"></div><div class="court-ball"></div></div></div>
+          <div class="mode-cards"><button id="practiceButton" class="mode-card"><span class="mode-icon">01</span><b>練習モード</b><small>サーブ・レシーブ・スパイクを自由に練習</small><span class="mode-cta">PLAY PRACTICE ↗</span></button><button id="botButton" class="mode-card"><span class="mode-icon">02</span><b>BOT戦</b><small>AI相手とポイント制の1対1</small><span class="mode-cta">PLAY VS BOT ↗</span></button><div class="mode-card online-card"><span class="mode-icon">03</span><b>ネット対戦</b><small>ルームを作成、またはコードで参加</small><div class="room-controls"><input id="roomCode" maxlength="8" placeholder="ROOM CODE" aria-label="ルームコード"><button id="createRoom">ルーム作成</button><button id="joinRoom">参加</button></div><button id="matchStart" disabled>対戦を開始</button><div id="roomStatus">ルーム未接続</div></div></div>
+        </section>
+        <aside class="lobby-side"><div class="side-label">MATCH CENTER</div><div class="profile-card"><div class="avatar">PLAYER</div><div><b>GUEST PLAYER</b><small>オンラインプロフィール</small></div><span class="online-dot"></span></div><div class="side-block"><div class="side-label">GAME MODES</div><p><b>練習</b><span>ソロプレイ</span></p><p><b>ネット対戦</b><span>ルームコード方式</span></p></div><div class="side-block"><div class="side-label">CONTROL GUIDE</div><p>WASD <span>移動</span></p><p>SPACE <span>ジャンプ</span></p><p>マウス <span>視点・ボール操作</span></p><p>SHIFT <span>ブロック / ダイブ</span></p></div><div class="lobby-footer">BETA 0.1 · PC & MOBILE</div></aside>
+      </div>
+    </div>
+  </div>
+  <div id="hud">
+    <div class="top-left"><b>VOLLEYBALL ARENA · BETA 0.1</b><span id="status">READY</span><button id="backLobby" style="pointer-events:auto">LOBBY</button><button id="settingsInGame" style="pointer-events:auto">⚙</button></div>
+    <div id="scoreboard" class="scoreboard"><span>YOU</span><b id="playerScore">0</b><i>:</i><b id="botScore">0</b><span>BOT</span><small id="scoreNote">FIRST TO 13 · WIN BY 2</small></div><div class="crosshair"><i></i><i></i></div>
+    <div id="ballMarker"><div class="marker-ring"></div><span>LANDING</span></div>
+    <div class="bottom-hud">
+      <div class="action-readout"><span>MODE</span><b id="modeText">READY</b></div>
+      <div class="power-wrap"><div class="power-label"><span>JUMP CHARGE</span><b id="chargeText">0%</b></div><div class="power-track"><div id="chargeFill"></div></div></div>
+      <div class="action-readout"><span>LAST HIT</span><b id="hitText">—</b></div>
+    </div>
+    <div class="help"><b>WASD</b> 移動　<b>マウス</b> 視点　<b>Space</b> ジャンプ/チャージ　<b>左クリック長押し</b> バンプ/スパイク強度　<b>右クリック長押し</b> セット強度（離れている時はトス）　<b>F</b> サーブ　<b>空中Shift</b> ブロック / <b>地上Shift</b> ダイブ　<b>Esc</b> 解放</div>
+    <div class="hint" id="hint">Fでサーブ / ボールに近づいて右クリックでトス</div>
+    <div id="mobileControls" class="mobile-controls hidden">
+      <div id="movePad" class="move-pad"><div class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><span>MOVE</span></div>
+      <div class="mobile-look-label">DRAG TO LOOK</div>
+      <div class="mobile-actions">
+        <button data-action="jump" class="mobile-btn jump-btn">JUMP</button>
+        <button data-action="bump" class="mobile-btn">RECEIVE</button>
+        <button data-action="set" class="mobile-btn">SET</button>
+        <button data-action="spike" class="mobile-btn spike-btn">SPIKE</button>
+        <button data-action="serve" class="mobile-btn serve-btn">SERVE</button>
+        <button data-action="block" class="mobile-btn">BLOCK</button>
+        <button data-action="dive" class="mobile-btn">DIVE</button>
+      </div>
+    </div>
+  </div>
+  <div id="settingsPanel" class="overlay settings-overlay hidden">
+    <section class="settings-panel">
+      <div class="eyebrow">CONTROL SETTINGS</div><h2>操作設定</h2>
+      <p>プレイする端末に合わせて操作方法を選択できます。</p>
+      <div class="control-choice">
+        <button id="pcMode" class="control-option"><b>PCモード</b><small>WASD + マウス + キーボード</small></button>
+        <button id="mobileMode" class="control-option"><b>スマホモード</b><small>仮想スティック + タッチボタン + スワイプ</small></button>
+      </div>
+      <div id="controlStatus" class="control-status">現在の操作：自動判定</div>
+      <button id="settingsClose" class="settings-close">閉じる</button>
+    </section>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
